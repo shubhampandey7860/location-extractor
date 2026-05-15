@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Location Picker - High Accuracy GPS</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-dark: #1e40af;
+            --primary-light: #3b82f6;
+            --secondary-color: #8b5cf6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1f2937;
+            --light-color: #f3f4f6;
+            --border-color: #e5e7eb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: var(--shadow-xl);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 20px);
+        }
+
+        /* Header Styles */
+        header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%);
+            color: white;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.5;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 45px;
+            height: 45px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .logo-text h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .logo-text p {
+            font-size: 12px;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .header-btn {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Toggle Sidebar Button - Mobile Only */
+        .toggle-sidebar-btn {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            box-shadow: var(--shadow-xl);
+            cursor: pointer;
+            z-index: 10001;
+            font-size: 24px;
+            transition: all 0.3s;
+        }
+
+        .toggle-sidebar-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 0;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--light-color);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-section {
+            margin-bottom: 20px;
+        }
+
+        .sidebar-section h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        /* GPS Accuracy Panel */
+        .gps-accuracy-panel {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border: 2px solid #3b82f6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .accuracy-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .accuracy-icon {
+            width: 35px;
+            height: 35px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .accuracy-title {
+            flex: 1;
+            font-weight: 700;
+            font-size: 14px;
+            color: #1e40af;
+        }
+
+        .accuracy-details {
+            display: grid;
+            gap: 8px;
+        }
+
+        .accuracy-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+        }
+
+        .accuracy-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .accuracy-value {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .accuracy-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .accuracy-high {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .accuracy-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .accuracy-low {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* GPS Settings */
+        .gps-settings {
+            background: white;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            margin-bottom: 15px;
+        }
+
+        .gps-setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--light-color);
+        }
+
+        .gps-setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .gps-setting-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .gps-setting-info {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* Search Box */
+        .search-container {
+            position: relative;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 11px 12px 11px 38px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .search-buttons {
+            display: grid;
+            gap: 8px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 11px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--light-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .btn-gps {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-gps:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .btn-gps.loading::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            to { left: 100%; }
+        }
+
+        /* Map Layers */
+        .layer-selector {
+            display: grid;
+            gap: 8px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .layer-category {
+            margin-bottom: 12px;
+        }
+
+        .category-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+            padding: 6px 10px;
+            background: #eff6ff;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .layer-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .layer-option:hover {
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-md);
+            transform: translateX(3px);
+        }
+
+        .layer-option.active {
+            border-color: var(--primary-color);
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .layer-radio {
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+            margin-right: 10px;
+            position: relative;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .layer-option.active .layer-radio {
+            border-color: var(--primary-color);
+        }
+
+        .layer-option.active .layer-radio::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background: var(--primary-color);
+            border-radius: 50%;
+        }
+
+        .layer-info {
+            flex: 1;
+        }
+
+        .layer-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .layer-badge {
+            font-size: 9px;
+            padding: 2px 6px;
+            background: #10b981;
+            color: white;
+            border-radius: 4px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .layer-description {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .layer-icon {
+            width: 36px;
+            height: 36px;
+            margin-left: 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        /* Coordinates Display */
+        .coordinates-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+        }
+
+        .coord-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .coord-item {
+            background: var(--light-color);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .coord-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .coord-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: grid;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        /* Map Container */
+        .map-container {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Map Controls Overlay */
+        .map-controls {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .map-control-btn {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: var(--shadow-lg);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            font-size: 16px;
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .map-control-btn:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+            font-size: 13px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        /* Loading Spinner */
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 12px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            border: 3px solid var(--light-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            width: 46px;
+            height: 24px;
+            background: var(--border-color);
+            border-radius: 12px;
+            position: relative;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch.active {
+            background: var(--success-color);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: all 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            left: 25px;
+        }
+
+        /* History Panel */
+        .history-list {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            border: 2px solid var(--border-color);
+            transition: all 0.3s;
+        }
+
+        .history-item:hover {
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .history-coords {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .history-time {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        /* Export Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: var(--shadow-xl);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .export-options {
+            display: grid;
+            gap: 10px;
+        }
+
+        .export-option {
+            padding: 14px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .export-option:hover {
+            border-color: var(--primary-color);
+            background: var(--light-color);
+        }
+
+        .export-icon {
+            width: 38px;
+            height: 38px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        /* Progress Bar */
+        .gps-progress {
+            width: 100%;
+            height: 4px;
+            background: var(--light-color);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .gps-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #3b82f6);
+            width: 0%;
+            transition: width 0.3s;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+
+        /* Custom Scrollbar */
+        .sidebar::-webkit-scrollbar,
+        .history-list::-webkit-scrollbar,
+        .layer-selector::-webkit-scrollbar,
+        .modal-content::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar::-webkit-scrollbar-track,
+        .history-list::-webkit-scrollbar-track,
+        .layer-selector::-webkit-scrollbar-track,
+        .modal-content::-webkit-scrollbar-track {
+            background: var(--light-color);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb,
+        .history-list::-webkit-scrollbar-thumb,
+        .layer-selector::-webkit-scrollbar-thumb,
+        .modal-content::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN - TABLETS AND MOBILE
+           ============================================ */
+
+        /* Tablet View - 1024px and below */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 320px 1fr;
+            }
+
+            .sidebar {
+                padding: 15px;
+            }
+
+            .logo-text h1 {
+                font-size: 18px;
+            }
+
+            .logo-text p {
+                font-size: 11px;
+            }
+        }
+
+        /* Mobile Landscape - 768px and below */
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+            }
+
+            .container {
+                border-radius: 0;
+                height: 100vh;
+            }
+
+            header {
+                padding: 15px;
+            }
+
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+
+            .logo-text h1 {
+                font-size: 16px;
+            }
+
+            .logo-text p {
+                display: none;
+            }
+
+            .header-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+
+            .header-btn i {
+                font-size: 14px;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+                position: relative;
+            }
+
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 85%;
+                max-width: 350px;
+                z-index: 9999;
+                transform: translateX(-100%);
+                box-shadow: var(--shadow-xl);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .toggle-sidebar-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .map-controls {
+                top: 10px;
+                right: 10px;
+            }
+
+            .map-control-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 14px;
+            }
+
+            .stats-bar {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .stat-value {
+                font-size: 16px;
+            }
+
+            .stat-label {
+                font-size: 9px;
+            }
+        }
+
+        /* Mobile Portrait - 480px and below */
+        @media (max-width: 480px) {
+            .logo {
+                gap: 8px;
+            }
+
+            .logo-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+
+            .logo-text h1 {
+                font-size: 14px;
+            }
+
+            .header-actions {
+                gap: 6px;
+            }
+
+            .header-btn {
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+
+            .header-btn span {
+                display: none;
+            }
+
+            .sidebar {
+                width: 90%;
+            }
+
+            .toggle-sidebar-btn {
+                width: 50px;
+                height: 50px;
+                bottom: 15px;
+                right: 15px;
+            }
+
+            .modal-content {
+                padding: 20px;
+            }
+
+            .modal-title {
+                font-size: 16px;
+            }
+
+            .export-option {
+                padding: 12px;
+            }
+
+            .stats-bar {
+                gap: 6px;
+            }
+
+            .stat-card {
+                padding: 10px;
+            }
+
+            .map-control-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 13px;
+            }
+        }
+
+        /* Very Small Devices - 360px and below */
+        @media (max-width: 360px) {
+            .header-top {
+                gap: 10px;
+            }
+
+            .sidebar {
+                width: 95%;
+                padding: 12px;
+            }
+
+            .sidebar-section {
+                margin-bottom: 15px;
+            }
+
+            .sidebar-section h3 {
+                font-size: 12px;
+                margin-bottom: 10px;
+            }
+
+            .btn {
+                padding: 10px 14px;
+                font-size: 12px;
+            }
+
+            .layer-option {
+                padding: 10px;
+            }
+
+            .layer-name {
+                font-size: 12px;
+            }
+
+            .coord-item {
+                padding: 10px;
+            }
+
+            .coord-label {
+                font-size: 9px;
+            }
+
+            .coord-value {
+                font-size: 13px;
+            }
+        }
+
+        /* Sidebar Overlay for Mobile */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9998;
+            backdrop-filter: blur(2px);
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar-overlay.active {
+                display: block;
+            }
+        }
+
+        /* Landscape Orientation Fix */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .container {
+                height: 100vh;
+            }
+
+            header {
+                padding: 10px 15px;
+            }
+
+            .sidebar-section {
+                margin-bottom: 12px;
+            }
+
+            .stats-bar {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .layer-selector {
+                max-height: 200px;
+            }
+
+            .history-list {
+                max-height: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-top">
+                    <div class="logo">
+                        <div class="logo-icon">
+                            <i class="fas fa-satellite-dish"></i>
+                        </div>
+                        <div class="logo-text">
+                            <h1>GeoLocator Pro</h1>
+                            <p>High Accuracy GPS Location Mapping</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <button class="header-btn" onclick="openExportModal()">
+                            <i class="fas fa-download"></i>
+                            <span>Export</span>
+                        </button>
+                        <button class="header-btn" onclick="clearHistory()">
+                            <i class="fas fa-trash"></i>
+                            <span>Clear</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Sidebar Overlay (Mobile) -->
+            <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar" id="sidebar">
+                <div class="alert" id="alertBox"></div>
+
+                <!-- GPS Accuracy Panel -->
+                <div class="gps-accuracy-panel" id="accuracyPanel" style="display: none;">
+                    <div class="accuracy-header">
+                        <div class="accuracy-icon">
+                            <i class="fas fa-crosshairs"></i>
+                        </div>
+                        <div class="accuracy-title">GPS Status</div>
+                    </div>
+                    <div class="accuracy-details">
+                        <div class="accuracy-item">
+                            <span class="accuracy-label">Accuracy:</span>
+                            <span class="accuracy-value" id="accuracyValue">-</span>
+                        </div>
+                        <div class="accuracy-item">
+                            <span class="accuracy-label">Quality:</span>
+                            <span class="accuracy-badge" id="accuracyBadge">-</span>
+                        </div>
+                        <div class="accuracy-item">
+                            <span class="accuracy-label">Altitude:</span>
+                            <span class="accuracy-value" id="altitudeValue">-</span>
+                        </div>
+                        <div class="accuracy-item">
+                            <span class="accuracy-label">Speed:</span>
+                            <span class="accuracy-value" id="speedValue">-</span>
+                        </div>
+                        <div class="accuracy-item">
+                            <span class="accuracy-label">Heading:</span>
+                            <span class="accuracy-value" id="headingValue">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GPS Settings -->
+                <div class="gps-settings">
+                    <div class="gps-setting-item">
+                        <div>
+                            <div class="gps-setting-label">High Accuracy</div>
+                            <div class="gps-setting-info">GPS + WiFi + Cell</div>
+                        </div>
+                        <div class="toggle-switch active" id="toggleHighAccuracy"></div>
+                    </div>
+                    <div class="gps-setting-item">
+                        <div>
+                            <div class="gps-setting-label">Live Tracking</div>
+                            <div class="gps-setting-info">Auto-update</div>
+                        </div>
+                        <div class="toggle-switch" id="toggleTracking"></div>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="stats-bar">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statPrecision">6</div>
+                        <div class="stat-label">Precision</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statZoom">2</div>
+                        <div class="stat-label">Zoom</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statHistory">0</div>
+                        <div class="stat-label">Saved</div>
+                    </div>
+                </div>
+
+                <!-- Search Section -->
+                <div class="sidebar-section">
+                    <h3><i class="fas fa-search"></i> Search Location</h3>
+                    <div class="search-container">
+                        <div class="search-input-wrapper">
+                            <i class="fas fa-search search-icon"></i>
+                            <input 
+                                type="text" 
+                                id="searchInput" 
+                                placeholder="Enter address or place..."
+                            >
+                        </div>
+                        <div class="search-buttons">
+                            <button class="btn btn-primary btn-full" onclick="searchLocation()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                            <button class="btn btn-gps btn-full" id="gpsBtn" onclick="getCurrentLocationHighAccuracy()">
+                                <i class="fas fa-satellite-dish"></i> High Accuracy GPS
+                            </button>
+                            <button class="btn btn-secondary btn-full" onclick="getCurrentLocationFast()">
+                                <i class="fas fa-location-arrow"></i> Quick Location
+                            </button>
+                        </div>
+                        <div class="loader" id="loader">
+                            <div class="spinner"></div>
+                            <div class="gps-progress">
+                                <div class="gps-progress-bar"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Layers -->
+                <div class="sidebar-section">
+                    <h3><i class="fas fa-layer-group"></i> Map Layers</h3>
+                    <div class="layer-selector">
+                        
+                        <!-- Google Maps -->
+                        <div class="layer-category">
+                            <div class="category-title">
+                                <i class="fab fa-google"></i> Google Maps
+                            </div>
+                            
+                            <div class="layer-option active" onclick="changeMapLayer('google-roadmap')">
+                                <div class="layer-radio"></div>
+                                <div class="layer-info">
+                                    <div class="layer-name">
+                                        Roadmap
+                                        <span class="layer-badge">FREE</span>
+                                    </div>
+                                    <div class="layer-description">Standard roads</div>
+                                </div>
+                                <div class="layer-icon" style="background: #4285f4;">
+                                    <i class="fas fa-road"></i>
+                                </div>
+                            </div>
+
+                            <div class="layer-option" onclick="changeMapLayer('google-satellite')">
+                                <div class="layer-radio"></div>
+                                <div class="layer-info">
+                                    <div class="layer-name">
+                                        Satellite
+                                        <span class="layer-badge">FREE</span>
+                                    </div>
+                                    <div class="layer-description">Satellite view</div>
+                                </div>
+                                <div class="layer-icon" style="background: #34a853;">
+                                    <i class="fas fa-satellite-dish"></i>
+                                </div>
+                            </div>
+
+                            <div class="layer-option" onclick="changeMapLayer('google-hybrid')">
+                                <div class="layer-radio"></div>
+                                <div class="layer-info">
+                                    <div class="layer-name">
+                                        Hybrid
+                                        <span class="layer-badge">FREE</span>
+                                    </div>
+                                    <div class="layer-description">Satellite + labels</div>
+                                </div>
+                                <div class="layer-icon" style="background: #fbbc04;">
+                                    <i class="fas fa-layer-group"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OpenStreetMap -->
+                        <div class="layer-category">
+                            <div class="category-title">
+                                <i class="fas fa-map"></i> OpenStreetMap
+                            </div>
+
+                            <div class="layer-option" onclick="changeMapLayer('openstreetmap')">
+                                <div class="layer-radio"></div>
+                                <div class="layer-info">
+                                    <div class="layer-name">OSM Standard</div>
+                                    <div class="layer-description">Street map</div>
+                                </div>
+                                <div class="layer-icon" style="background: #7ebc6f;">
+                                    <i class="fas fa-map"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coordinates Display -->
+                <div class="sidebar-section">
+                    <h3><i class="fas fa-map-pin"></i> Coordinates</h3>
+                    <div class="coordinates-panel">
+                        <div class="coord-grid">
+                            <div class="coord-item">
+                                <div class="coord-label">
+                                    <i class="fas fa-arrows-alt-v"></i> Latitude
+                                </div>
+                                <div class="coord-value" id="latitude">Click on map</div>
+                            </div>
+                            <div class="coord-item">
+                                <div class="coord-label">
+                                    <i class="fas fa-arrows-alt-h"></i> Longitude
+                                </div>
+                                <div class="coord-value" id="longitude">Click on map</div>
+                            </div>
+                            <div class="coord-item">
+                                <div class="coord-label">
+                                    <i class="fas fa-location-dot"></i> DMS Format
+                                </div>
+                                <div class="coord-value" id="coordsDMS" style="font-size: 12px;">-</div>
+                            </div>
+                            <div class="coord-item">
+                                <div class="coord-label">
+                                    <i class="fas fa-map-location-dot"></i> Address
+                                </div>
+                                <div class="coord-value" id="address" style="font-size: 11px; font-family: 'Inter', sans-serif;">-</div>
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <button class="btn btn-primary btn-full" onclick="copyCoordinates()">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                            <button class="btn btn-secondary btn-full" onclick="openInGoogleMaps()">
+                                <i class="fab fa-google"></i> Google Maps
+                            </button>
+                            <button class="btn btn-success btn-full" onclick="saveToHistory()">
+                                <i class="fas fa-bookmark"></i> Save
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Location History -->
+                <div class="sidebar-section">
+                    <h3><i class="fas fa-history"></i> Recent</h3>
+                    <div class="history-list" id="historyList">
+                        <p style="text-align: center; color: var(--text-secondary); font-size: 12px; padding: 15px;">No saved locations</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Map Container -->
+            <div class="map-container">
+                <div id="map"></div>
+                
+                <!-- Map Controls -->
+                <div class="map-controls">
+                    <button class="map-control-btn" onclick="zoomIn()" title="Zoom In">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button class="map-control-btn" onclick="zoomOut()" title="Zoom Out">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <button class="map-control-btn" onclick="resetView()" title="Reset">
+                        <i class="fas fa-home"></i>
+                    </button>
+                    <button class="map-control-btn" onclick="toggleFullscreen()" title="Fullscreen">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toggle Sidebar Button (Mobile Only) -->
+        <button class="toggle-sidebar-btn" id="toggleSidebarBtn" onclick="toggleSidebar()">
+            <i class="fas fa-bars"></i>
+        </button>
+    </div>
+
+    <!-- Export Modal -->
+    <div class="modal" id="exportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Export Coordinates</h2>
+                <button class="modal-close" onclick="closeExportModal()">&times;</button>
+            </div>
+            <div class="export-options">
+                <div class="export-option" onclick="exportData('json')">
+                    <div class="export-icon"><i class="fas fa-file-code"></i></div>
+                    <div>
+                        <div style="font-weight: 600;">JSON Format</div>
+                        <div style="font-size: 11px; color: var(--text-secondary);">Export as JSON file</div>
+                    </div>
+                </div>
+                <div class="export-option" onclick="exportData('csv')">
+                    <div class="export-icon"><i class="fas fa-file-csv"></i></div>
+                    <div>
+                        <div style="font-weight: 600;">CSV Format</div>
+                        <div style="font-size: 11px; color: var(--text-secondary);">Export as CSV file</div>
+                    </div>
+                </div>
+                <div class="export-option" onclick="exportData('kml')">
+                    <div class="export-icon"><i class="fas fa-map"></i></div>
+                    <div>
+                        <div style="font-weight: 600;">KML Format</div>
+                        <div style="font-size: 11px; color: var(--text-secondary);">For Google Earth</div>
+                    </div>
+                </div>
+                <div class="export-option" onclick="exportData('geojson')">
+                    <div class="export-icon"><i class="fas fa-globe"></i></div>
+                    <div>
+                        <div style="font-weight: 600;">GeoJSON</div>
+                        <div style="font-size: 11px; color: var(--text-secondary);">Geographic JSON</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Global Variables
+        let map;
+        let marker = null;
+        let accuracyCircle = null;
+        let currentLat = null;
+        let currentLng = null;
+        let currentLayer = 'google-roadmap';
+        let baseLayers = {};
+        let locationHistory = JSON.parse(localStorage.getItem('locationHistory')) || [];
+        let watchId = null;
+        let trackingEnabled = false;
+        let highAccuracyEnabled = true;
+
+        // Map Layer Configurations
+        const mapLayers = {
+            'google-roadmap': {
+                url: 'http://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+                attribution: '© Google Maps',
+                subdomains: ['0', '1', '2', '3'],
+                maxZoom: 20
+            },
+            'google-satellite': {
+                url: 'http://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+                attribution: '© Google Maps',
+                subdomains: ['0', '1', '2', '3'],
+                maxZoom: 20
+            },
+            'google-hybrid': {
+                url: 'http://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+                attribution: '© Google Maps',
+                subdomains: ['0', '1', '2', '3'],
+                maxZoom: 20
+            },
+            'openstreetmap': {
+                url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }
+        };
+
+        // Toggle Sidebar (Mobile)
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const btn = document.getElementById('toggleSidebarBtn');
+            
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+            
+            // Change icon
+            const icon = btn.querySelector('i');
+            if (sidebar.classList.contains('active')) {
+                icon.className = 'fas fa-times';
+            } else {
+                icon.className = 'fas fa-bars';
+            }
+        }
+
+        // Initialize Map
+        function initMap() {
+            map = L.map('map', {
+                zoomControl: false
+            }).setView([20, 0], 2);
+
+            // Initialize all layers
+            for (let [key, config] of Object.entries(mapLayers)) {
+                baseLayers[key] = L.tileLayer(config.url, {
+                    attribution: config.attribution,
+                    maxZoom: config.maxZoom,
+                    subdomains: config.subdomains || ['a', 'b', 'c']
+                });
+            }
+
+            // Add default layer
+            baseLayers[currentLayer].addTo(map);
+
+            // Add scale control
+            L.control.scale({ position: 'bottomleft' }).addTo(map);
+
+            // Map click event
+            map.on('click', handleMapClick);
+            
+            // Zoom event
+            map.on('zoomend', updateZoomStat);
+
+            // Load history
+            renderHistory();
+
+            // Setup GPS toggle listeners
+            setupGPSToggles();
+        }
+
+        // Setup GPS Toggles
+        function setupGPSToggles() {
+            document.getElementById('toggleHighAccuracy').addEventListener('click', function(e) {
+                e.stopPropagation();
+                this.classList.toggle('active');
+                highAccuracyEnabled = this.classList.contains('active');
+                showAlert(
+                    highAccuracyEnabled ? 'High accuracy enabled' : 'Battery saving enabled',
+                    'info'
+                );
+            });
+
+            document.getElementById('toggleTracking').addEventListener('click', function(e) {
+                e.stopPropagation();
+                this.classList.toggle('active');
+                trackingEnabled = this.classList.contains('active');
+                
+                if (trackingEnabled) {
+                    startContinuousTracking();
+                } else {
+                    stopContinuousTracking();
+                }
+            });
+        }
+
+        // Handle Map Click
+        function handleMapClick(e) {
+            updateMarker(e.latlng.lat, e.latlng.lng);
+            reverseGeocode(e.latlng.lat, e.latlng.lng);
+            document.getElementById('accuracyPanel').style.display = 'none';
+            
+            // Close sidebar on mobile after selection
+            if (window.innerWidth <= 768) {
+                toggleSidebar();
+            }
+        }
+
+        // Update Marker with Accuracy Circle
+        function updateMarker(lat, lng, accuracy = null) {
+            currentLat = lat;
+            currentLng = lng;
+
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            if (accuracyCircle) {
+                map.removeLayer(accuracyCircle);
+            }
+
+            // Add accuracy circle if available
+            if (accuracy) {
+                accuracyCircle = L.circle([lat, lng], {
+                    radius: accuracy,
+                    color: '#3b82f6',
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.15,
+                    weight: 2
+                }).addTo(map);
+            }
+
+            // Custom marker
+            const customIcon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="position: relative;">
+                    <div style="width: 30px; height: 30px; background: #ef4444; border: 4px solid white; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 3px 10px rgba(0,0,0,0.3);"></div>
+                    <div style="position: absolute; top: 6px; left: 6px; width: 10px; height: 10px; background: white; border-radius: 50%;"></div>
+                    ${accuracy ? `<div style="position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); background: #3b82f6; color: white; padding: 3px 8px; border-radius: 4px; font-size: 10px; white-space: nowrap; font-weight: bold;">±${Math.round(accuracy)}m</div>` : ''}
+                </div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 30]
+            });
+
+            marker = L.marker([lat, lng], { icon: customIcon }).addTo(map);
+            
+            const popupContent = `
+                <div style="font-family: 'Inter', sans-serif; min-width: 180px;">
+                    <h4 style="margin: 0 0 8px 0; color: #1f2937; font-size: 14px;">
+                        <i class="fas fa-map-pin" style="color: #ef4444;"></i> ${accuracy ? 'GPS' : 'Selected'} Location
+                    </h4>
+                    <div style="font-size: 12px; color: #6b7280;">
+                        <strong>Lat:</strong> ${lat.toFixed(6)}<br>
+                        <strong>Lng:</strong> ${lng.toFixed(6)}
+                        ${accuracy ? `<br><strong>Accuracy:</strong> ±${Math.round(accuracy)}m` : ''}
+                    </div>
+                </div>
+            `;
+            
+            marker.bindPopup(popupContent).openPopup();
+
+            // Update displays
+            updateCoordinateDisplay(lat, lng);
+        }
+
+        // Update Coordinate Display
+        function updateCoordinateDisplay(lat, lng) {
+            document.getElementById('latitude').textContent = lat.toFixed(6);
+            document.getElementById('longitude').textContent = lng.toFixed(6);
+            
+            // Convert to DMS
+            const dms = toDMS(lat, lng);
+            document.getElementById('coordsDMS').textContent = dms;
+
+            updateZoomStat();
+        }
+
+        // Convert to DMS
+        function toDMS(lat, lng) {
+            const latDir = lat >= 0 ? 'N' : 'S';
+            const lngDir = lng >= 0 ? 'E' : 'W';
+            
+            lat = Math.abs(lat);
+            lng = Math.abs(lng);
+            
+            const latDeg = Math.floor(lat);
+            const latMin = Math.floor((lat - latDeg) * 60);
+            const latSec = ((lat - latDeg - latMin/60) * 3600).toFixed(1);
+            
+            const lngDeg = Math.floor(lng);
+            const lngMin = Math.floor((lng - lngDeg) * 60);
+            const lngSec = ((lng - lngDeg - lngMin/60) * 3600).toFixed(1);
+            
+            return `${latDeg}°${latMin}'${latSec}"${latDir} ${lngDeg}°${lngMin}'${lngSec}"${lngDir}`;
+        }
+
+        // Get Current Location with HIGH ACCURACY
+        function getCurrentLocationHighAccuracy() {
+            if (!navigator.geolocation) {
+                showAlert('Geolocation not supported', 'error');
+                return;
+            }
+
+            showLoader(true);
+            document.getElementById('gpsBtn').classList.add('loading');
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 30000,
+                maximumAge: 0
+            };
+
+            showAlert('Getting high accuracy GPS...', 'info');
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    handleLocationSuccess(position);
+                    showLoader(false);
+                    document.getElementById('gpsBtn').classList.remove('loading');
+                },
+                (error) => {
+                    handleLocationError(error);
+                    showLoader(false);
+                    document.getElementById('gpsBtn').classList.remove('loading');
+                },
+                options
+            );
+        }
+
+        // Get Current Location FAST
+        function getCurrentLocationFast() {
+            if (!navigator.geolocation) {
+                showAlert('Geolocation not supported', 'error');
+                return;
+            }
+
+            showLoader(true);
+
+            const options = {
+                enableHighAccuracy: false,
+                timeout: 5000,
+                maximumAge: 10000
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    handleLocationSuccess(position);
+                    showLoader(false);
+                },
+                (error) => {
+                    handleLocationError(error);
+                    showLoader(false);
+                },
+                options
+            );
+        }
+
+        // Handle Location Success
+        function handleLocationSuccess(position) {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const accuracy = position.coords.accuracy;
+            
+            map.setView([lat, lng], 17);
+            updateMarker(lat, lng, accuracy);
+            reverseGeocode(lat, lng);
+
+            // Update accuracy panel
+            updateAccuracyPanel(position.coords);
+            
+            let quality;
+            if (accuracy <= 10) quality = 'Excellent';
+            else if (accuracy <= 50) quality = 'Good';
+            else if (accuracy <= 100) quality = 'Fair';
+            else quality = 'Poor';
+
+            showAlert(`Location acquired! ±${Math.round(accuracy)}m (${quality})`, 'success');
+            
+            // Close sidebar on mobile
+            if (window.innerWidth <= 768) {
+                setTimeout(() => toggleSidebar(), 1000);
+            }
+        }
+
+        // Update Accuracy Panel
+        function updateAccuracyPanel(coords) {
+            document.getElementById('accuracyPanel').style.display = 'block';
+            
+            document.getElementById('accuracyValue').textContent = `±${Math.round(coords.accuracy)}m`;
+            
+            let quality, badgeClass;
+            if (coords.accuracy <= 10) {
+                quality = 'Excellent';
+                badgeClass = 'accuracy-high';
+            } else if (coords.accuracy <= 50) {
+                quality = 'Good';
+                badgeClass = 'accuracy-high';
+            } else if (coords.accuracy <= 100) {
+                quality = 'Fair';
+                badgeClass = 'accuracy-medium';
+            } else {
+                quality = 'Poor';
+                badgeClass = 'accuracy-low';
+            }
+            
+            const badge = document.getElementById('accuracyBadge');
+            badge.textContent = quality;
+            badge.className = `accuracy-badge ${badgeClass}`;
+            
+            document.getElementById('altitudeValue').textContent = 
+                coords.altitude !== null ? `${Math.round(coords.altitude)}m` : 'N/A';
+            
+            document.getElementById('speedValue').textContent = 
+                coords.speed !== null ? `${(coords.speed * 3.6).toFixed(1)} km/h` : 'N/A';
+            
+            document.getElementById('headingValue').textContent = 
+                coords.heading !== null ? `${Math.round(coords.heading)}°` : 'N/A';
+        }
+
+        // Handle Location Error
+        function handleLocationError(error) {
+            let message;
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    message = "Location access denied";
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    message = "Location unavailable";
+                    break;
+                case error.TIMEOUT:
+                    message = "Request timed out";
+                    break;
+                default:
+                    message = "Unknown error";
+            }
+            showAlert(message, 'error');
+        }
+
+        // Start Continuous Tracking
+        function startContinuousTracking() {
+            if (watchId !== null) return;
+
+            const options = {
+                enableHighAccuracy: highAccuracyEnabled,
+                timeout: 10000,
+                maximumAge: 0
+            };
+
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    handleLocationSuccess(position);
+                },
+                (error) => {
+                    console.error('Tracking error:', error);
+                },
+                options
+            );
+
+            showAlert('Live tracking started', 'success');
+        }
+
+        // Stop Continuous Tracking
+        function stopContinuousTracking() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+                showAlert('Live tracking stopped', 'info');
+            }
+        }
+
+        // Search Location
+        async function searchLocation() {
+            const query = document.getElementById('searchInput').value.trim();
+            
+            if (!query) {
+                showAlert('Enter a location', 'warning');
+                return;
+            }
+
+            showLoader(true);
+
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`
+                );
+                const data = await response.json();
+
+                if (data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lng = parseFloat(data[0].lon);
+                    
+                    map.setView([lat, lng], 13);
+                    updateMarker(lat, lng);
+                    
+                    document.getElementById('address').textContent = data[0].display_name;
+                    document.getElementById('accuracyPanel').style.display = 'none';
+                    showAlert('Location found!', 'success');
+                    
+                    // Close sidebar on mobile
+                    if (window.innerWidth <= 768) {
+                        setTimeout(() => toggleSidebar(), 500);
+                    }
+                } else {
+                    showAlert('Location not found', 'error');
+                }
+            } catch (error) {
+                showAlert('Search error', 'error');
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        // Reverse Geocoding
+        async function reverseGeocode(lat, lng) {
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+                );
+                const data = await response.json();
+                
+                if (data.display_name) {
+                    document.getElementById('address').textContent = data.display_name;
+                }
+            } catch (error) {
+                document.getElementById('address').textContent = 'Address not available';
+            }
+        }
+
+        // Change Map Layer
+        function changeMapLayer(layerName) {
+            if (baseLayers[currentLayer]) {
+                map.removeLayer(baseLayers[currentLayer]);
+            }
+
+            if (baseLayers[layerName]) {
+                baseLayers[layerName].addTo(map);
+                currentLayer = layerName;
+
+                document.querySelectorAll('.layer-option').forEach(option => {
+                    option.classList.remove('active');
+                });
+                event.currentTarget.classList.add('active');
+
+                showAlert(`Switched to ${layerName.replace('google-', '').replace('openstreetmap', 'OSM')}`, 'info');
+            }
+        }
+
+        // Copy Coordinates
+        function copyCoordinates() {
+            if (!currentLat || !currentLng) {
+                showAlert('Select a location first', 'warning');
+                return;
+            }
+
+            const coords = `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`;
+            navigator.clipboard.writeText(coords).then(() => {
+                showAlert('Coordinates copied!', 'success');
+            }).catch(() => {
+                showAlert('Copy failed', 'error');
+            });
+        }
+
+        // Open in Google Maps
+        function openInGoogleMaps() {
+            if (!currentLat || !currentLng) {
+                showAlert('Select a location first', 'warning');
+                return;
+            }
+
+            const url = `https://www.google.com/maps?q=${currentLat},${currentLng}`;
+            window.open(url, '_blank');
+        }
+
+        // Save to History
+        function saveToHistory() {
+            if (!currentLat || !currentLng) {
+                showAlert('Select a location first', 'warning');
+                return;
+            }
+
+            const location = {
+                lat: currentLat,
+                lng: currentLng,
+                address: document.getElementById('address').textContent,
+                timestamp: new Date().toISOString()
+            };
+
+            locationHistory.unshift(location);
+            
+            if (locationHistory.length > 10) {
+                locationHistory = locationHistory.slice(0, 10);
+            }
+
+            localStorage.setItem('locationHistory', JSON.stringify(locationHistory));
+            renderHistory();
+            updateHistoryStat();
+            
+            showAlert('Location saved!', 'success');
+        }
+
+        // Render History
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            
+            if (locationHistory.length === 0) {
+                historyList.innerHTML = '<p style="text-align: center; color: var(--text-secondary); font-size: 12px; padding: 15px;">No saved locations</p>';
+                return;
+            }
+
+            historyList.innerHTML = locationHistory.map((loc, index) => `
+                <div class="history-item" onclick="loadHistoryLocation(${index})">
+                    <div class="history-coords">${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}</div>
+                    <div class="history-time">${new Date(loc.timestamp).toLocaleString()}</div>
+                </div>
+            `).join('');
+
+            updateHistoryStat();
+        }
+
+        // Load History Location
+        function loadHistoryLocation(index) {
+            const loc = locationHistory[index];
+            map.setView([loc.lat, loc.lng], 13);
+            updateMarker(loc.lat, loc.lng);
+            document.getElementById('address').textContent = loc.address;
+            document.getElementById('accuracyPanel').style.display = 'none';
+            showAlert('Location loaded', 'info');
+            
+            // Close sidebar on mobile
+            if (window.innerWidth <= 768) {
+                setTimeout(() => toggleSidebar(), 500);
+            }
+        }
+
+        // Clear History
+        function clearHistory() {
+            if (confirm('Clear all history?')) {
+                locationHistory = [];
+                localStorage.removeItem('locationHistory');
+                renderHistory();
+                showAlert('History cleared', 'success');
+            }
+        }
+
+        // Zoom Functions
+        function zoomIn() {
+            map.zoomIn();
+        }
+
+        function zoomOut() {
+            map.zoomOut();
+        }
+
+        function resetView() {
+            map.setView([20, 0], 2);
+            if (marker) {
+                map.removeLayer(marker);
+                marker = null;
+            }
+            if (accuracyCircle) {
+                map.removeLayer(accuracyCircle);
+                accuracyCircle = null;
+            }
+            currentLat = null;
+            currentLng = null;
+            document.getElementById('latitude').textContent = 'Click on map';
+            document.getElementById('longitude').textContent = 'Click on map';
+            document.getElementById('coordsDMS').textContent = '-';
+            document.getElementById('address').textContent = '-';
+            document.getElementById('accuracyPanel').style.display = 'none';
+        }
+
+        // Toggle Fullscreen
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.querySelector('.container').requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Export Modal
+        function openExportModal() {
+            if (!currentLat || !currentLng) {
+                showAlert('Select a location first', 'warning');
+                return;
+            }
+            document.getElementById('exportModal').style.display = 'flex';
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').style.display = 'none';
+        }
+
+        // Export Data
+        function exportData(format) {
+            if (!currentLat || !currentLng) {
+                showAlert('Select a location first', 'warning');
+                return;
+            }
+
+            const data = {
+                latitude: currentLat,
+                longitude: currentLng,
+                address: document.getElementById('address').textContent,
+                timestamp: new Date().toISOString()
+            };
+
+            let content, filename, mimeType;
+
+            switch(format) {
+                case 'json':
+                    content = JSON.stringify(data, null, 2);
+                    filename = 'location.json';
+                    mimeType = 'application/json';
+                    break;
+                case 'csv':
+                    content = `Latitude,Longitude,Address,Timestamp\n${data.latitude},${data.longitude},"${data.address}",${data.timestamp}`;
+                    filename = 'location.csv';
+                    mimeType = 'text/csv';
+                    break;
+                case 'kml':
+                    content = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Placemark>
+    <name>Location</name>
+    <description>${data.address}</description>
+    <Point>
+      <coordinates>${data.longitude},${data.latitude},0</coordinates>
+    </Point>
+  </Placemark>
+</kml>`;
+                    filename = 'location.kml';
+                    mimeType = 'application/vnd.google-earth.kml+xml';
+                    break;
+                case 'geojson':
+                    content = JSON.stringify({
+                        type: "Feature",
+                        geometry: {
+                            type: "Point",
+                            coordinates: [data.longitude, data.latitude]
+                        },
+                        properties: {
+                            address: data.address,
+                            timestamp: data.timestamp
+                        }
+                    }, null, 2);
+                    filename = 'location.geojson';
+                    mimeType = 'application/geo+json';
+                    break;
+            }
+
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            closeExportModal();
+            showAlert(`Exported as ${format.toUpperCase()}`, 'success');
+        }
+
+        // Update Stats
+        function updateZoomStat() {
+            document.getElementById('statZoom').textContent = map.getZoom();
+        }
+
+        function updateHistoryStat() {
+            document.getElementById('statHistory').textContent = locationHistory.length;
+        }
+
+        // Show Alert
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+            
+            alertBox.innerHTML = `<i class="fas ${icons[type]}"></i> ${message}`;
+            alertBox.className = `alert alert-${type}`;
+            alertBox.style.display = 'flex';
+
+            setTimeout(() => {
+                alertBox.style.display = 'none';
+            }, 4000);
+        }
+
+        // Show/Hide Loader
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'block' : 'none';
+        }
+
+        // Enter Key Support
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchLocation();
+            }
+        });
+
+        // Close modal on outside click
+        document.getElementById('exportModal').addEventListener('click', (e) => {
+            if (e.target.id === 'exportModal') {
+                closeExportModal();
+            }
+        });
+
+        // Initialize on Load
+        window.addEventListener('load', () => {
+            initMap();
+        });
+
+        // Cleanup on unload
+        window.addEventListener('beforeunload', () => {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+            }
+        });
+
+        // Handle window resize
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                map.invalidateSize();
+            }, 250);
+        });
+    </script>
+</body>
+</html>
